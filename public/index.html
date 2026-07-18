@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bloom — Daily Habit Tracker</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Quicksand:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap');
+
+:root{
+  --bg1:#FBEEF0; --bg2:#F3E3EA;
+  --surface:#FFFBFC; --surface-soft:#F9EFF2;
+  --ink:#5A3E45; --ink-soft:#9C818A;
+  --line:#EEDCE1;
+  --rose:#D98FA3; --lavender:#B497BD; --coral:#E8998D;
+  --blue:#8FA8BF; --gold:#C9A66B; --sage:#A3B18A; --mauve:#C08497;
+  --shadow:rgba(90,62,69,0.10);
+}
+*{box-sizing:border-box;}
+.bl-root{
+  font-family:'Quicksand',sans-serif; color:var(--ink);
+  background:linear-gradient(160deg,var(--bg1),var(--bg2));
+  min-height:100%; position:relative; overflow:hidden;
+}
+.bl-blob{position:absolute; border-radius:50%; filter:blur(50px); opacity:.35; pointer-events:none;}
+.bl-blob1{width:280px;height:280px; background:var(--rose); top:-100px; right:-80px;}
+.bl-blob2{width:220px;height:220px; background:var(--lavender); bottom:10%; left:-90px;}
+.bl-blob3{width:180px;height:180px; background:var(--gold); bottom:-60px; right:10%;}
+
+.bl-wrap{max-width:640px;margin:0 auto;padding:28px 20px 60px;position:relative;}
+
+.bl-header{display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:18px;}
+.bl-title{font-family:'Playfair Display',serif; font-weight:700; font-size:32px; line-height:1; color:var(--ink);}
+.bl-sub{font-family:'Quicksand',sans-serif; font-size:12px; color:var(--ink-soft); letter-spacing:0.5px; margin-top:6px;}
+.bl-date{font-family:'Poppins',sans-serif; font-size:11px; text-align:right; color:var(--ink-soft);}
+
+.bl-tabs{display:flex; gap:8px; margin:6px 0 22px;}
+.bl-tab{flex:1; text-align:center; padding:10px 6px; font-family:'Quicksand',sans-serif; font-weight:600; font-size:13px; color:var(--ink-soft); cursor:pointer; background:var(--surface); border:1px solid var(--line); border-radius:16px; transition:all .15s;}
+.bl-tab.active{background:var(--rose); color:#fff; border-color:var(--rose); box-shadow:0 3px 10px var(--shadow);}
+.bl-tab:hover:not(.active){background:var(--surface-soft);}
+
+.bl-card{background:var(--surface); border:1px solid var(--line); border-radius:20px; padding:20px; margin-bottom:16px; box-shadow:0 4px 16px var(--shadow);}
+.bl-card-title{font-family:'Playfair Display',serif; font-weight:600; font-size:17px; margin-bottom:4px; display:flex; align-items:center; gap:8px;}
+
+.bl-ring-wrap{display:flex; flex-direction:column; align-items:center; padding:8px 0 4px;}
+.bl-ring-caption{font-family:'Quicksand',sans-serif; font-size:13px; color:var(--ink-soft); margin-top:8px; text-align:center;}
+
+.bl-nav-date{display:flex; align-items:center; justify-content:center; gap:14px; font-family:'Poppins',sans-serif; font-size:12px; margin-bottom:2px;}
+.bl-nav-btn{background:var(--surface-soft);border:1px solid var(--line);border-radius:50%;cursor:pointer;width:26px;height:26px;color:var(--ink-soft);font-size:13px;display:flex;align-items:center;justify-content:center;}
+.bl-nav-btn:hover{background:var(--line); color:var(--ink);}
+.bl-nav-btn:disabled{opacity:.3; cursor:default;}
+
+.bl-cat-card{border-radius:18px; padding:16px 18px; margin-bottom:14px; background:var(--surface); box-shadow:0 3px 12px var(--shadow); border-left:5px solid var(--cat-color,var(--rose));}
+.bl-cat-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;}
+.bl-cat-name{font-family:'Playfair Display',serif; font-weight:600; font-size:15px; display:flex; align-items:center; gap:8px;}
+.bl-cat-pill{font-family:'Poppins',sans-serif; font-size:11px; font-weight:600; padding:3px 10px; border-radius:12px; background:var(--cat-color,var(--rose)); color:#fff; opacity:.85;}
+
+.bl-habit-row{display:flex; align-items:center; justify-content:space-between; padding:9px 0;}
+.bl-habit-left{display:flex; align-items:center; gap:11px;}
+.bl-checkbox{width:22px;height:22px;border:2px solid var(--line);border-radius:50%;cursor:pointer;flex-shrink:0;background:#fff;display:flex;align-items:center;justify-content:center;transition:all .15s;}
+.bl-checkbox svg{width:12px;height:12px;opacity:0;transition:opacity .15s;}
+.bl-checkbox.checked svg{opacity:1;}
+.bl-habit-name{font-size:14px; font-weight:500;}
+.bl-habit-name.done{color:var(--ink-soft); text-decoration:line-through;}
+.bl-habit-icon{font-size:15px;}
+.bl-streak{font-family:'Poppins',sans-serif; font-size:11px; color:var(--ink-soft); white-space:nowrap;}
+
+.bl-empty{color:var(--ink-soft);font-size:13px;font-style:italic;padding:10px 2px;}
+
+.bl-btn{font-family:'Quicksand',sans-serif;font-weight:700;font-size:13px;padding:10px 20px;background:var(--rose);color:#fff;border:none;border-radius:14px;cursor:pointer;transition:transform .1s, background .15s; box-shadow:0 3px 10px var(--shadow);}
+.bl-btn:hover{background:#CE7E93;}
+.bl-btn:active{transform:scale(0.97);}
+.bl-btn-ghost{background:var(--surface-soft); color:var(--ink-soft); border:1px solid var(--line); box-shadow:none;}
+.bl-btn-ghost:hover{background:var(--line); color:var(--ink);}
+.bl-btn-small{padding:6px 14px; font-size:12px; border-radius:12px;}
+
+.bl-add-row{display:flex; gap:8px; margin-top:10px;}
+.bl-add-row input{flex:1;font-family:'Quicksand',sans-serif;font-size:13px;padding:9px 12px;border:1px solid var(--line);background:var(--surface-soft);border-radius:12px;color:var(--ink);outline:none;}
+.bl-add-row input:focus{border-color:var(--rose);}
+
+/* Donut grid */
+.bl-donut-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(96px,1fr)); gap:14px; text-align:center;}
+.bl-donut-item{display:flex; flex-direction:column; align-items:center; gap:6px;}
+.bl-donut-label{font-family:'Quicksand',sans-serif; font-size:11.5px; color:var(--ink-soft); font-weight:600;}
+
+/* Heatmap */
+.bl-heatmap{display:grid; grid-template-columns:repeat(7,1fr); gap:4px;}
+.bl-heat-cell{aspect-ratio:1;border-radius:5px;background:var(--surface-soft);border:1px solid var(--line);}
+.bl-heat-cell[data-lvl="1"]{background:#F3D3DA;border-color:#EFC4CE;}
+.bl-heat-cell[data-lvl="2"]{background:#E9AEBB;border-color:#E39CAB;}
+.bl-heat-cell[data-lvl="3"]{background:#E08CA0;border-color:#D97C92;}
+.bl-heat-cell[data-lvl="4"]{background:var(--rose);border-color:#C97C90;}
+.bl-heat-legend{display:flex;align-items:center;gap:5px;margin-top:10px;font-family:'Poppins',sans-serif;font-size:10px;color:var(--ink-soft);}
+.bl-heat-legend .bl-heat-cell{width:12px;height:12px;flex:none;}
+
+.bl-stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+.bl-stat{background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:12px 10px; text-align:center; box-shadow:0 3px 10px var(--shadow);}
+.bl-stat-label{font-family:'Quicksand',sans-serif; font-size:9.5px; text-transform:uppercase; color:var(--ink-soft); letter-spacing:0.4px; margin-bottom:5px;}
+.bl-stat-val{font-family:'Poppins',sans-serif; font-size:19px; font-weight:700; color:var(--ink);}
+
+/* Customize tab */
+.bl-swatch-row{display:flex; gap:8px; flex-wrap:wrap; margin:8px 0;}
+.bl-swatch{width:26px;height:26px;border-radius:50%;cursor:pointer;border:2px solid transparent;}
+.bl-swatch.selected{border-color:var(--ink);}
+.bl-habit-del{background:none;border:none;color:var(--ink-soft);cursor:pointer;font-size:15px;padding:2px 6px;opacity:.5;}
+.bl-habit-del:hover{opacity:1;color:var(--mauve);}
+.bl-cat-del{background:none;border:none;color:var(--ink-soft);cursor:pointer;font-size:12px;font-family:'Quicksand',sans-serif;text-decoration:underline;opacity:.6;}
+.bl-cat-del:hover{opacity:1;}
+
+.bl-suggest-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+.bl-suggest-chip{font-family:'Quicksand',sans-serif;font-size:11.5px;font-weight:600;padding:6px 12px;border-radius:14px;cursor:pointer;color:var(--ink-soft);background:var(--surface-soft);border:1px solid var(--line);}
+.bl-suggest-chip:hover{background:var(--line);color:var(--ink);}
+
+.bl-toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;font-family:'Quicksand',sans-serif;font-weight:600;font-size:13px;padding:10px 22px;border-radius:16px;opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;z-index:50;text-align:center; box-shadow:0 4px 14px rgba(0,0,0,0.15);}
+.bl-toast.show{opacity:1;transform:translateX(-50%) translateY(-6px);}
+
+.bl-loading{text-align:center;padding:60px 20px;font-family:'Quicksand',sans-serif;color:var(--ink-soft);font-size:13px;}
+.bl-section-gap{margin-top:22px; margin-bottom:10px; font-family:'Playfair Display',serif; font-weight:600; font-size:15px; color:var(--ink);}
+
+@media (max-width:420px){
+  .bl-title{font-size:26px;}
+  .bl-stat-grid{grid-template-columns:1fr 1fr;}
+}
+
+.auth-screen{min-height:100vh; display:flex; align-items:center; justify-content:center; background:linear-gradient(160deg,var(--bg1),var(--bg2)); font-family:'Quicksand',sans-serif; padding:20px;}
+.auth-card{background:var(--surface); border-radius:24px; padding:34px 30px; width:340px; max-width:100%; box-shadow:0 8px 30px var(--shadow); text-align:center;}
+.auth-title{font-family:'Playfair Display',serif; font-weight:700; font-size:30px; color:var(--ink);}
+.auth-sub{font-size:12px; color:var(--ink-soft); margin-bottom:22px;}
+.auth-tabs{display:flex; gap:8px; margin-bottom:18px;}
+.auth-tab{flex:1; padding:9px; border-radius:14px; font-weight:600; font-size:13px; color:var(--ink-soft); background:var(--surface-soft); cursor:pointer; border:1px solid var(--line);}
+.auth-tab.active{background:var(--rose); color:#fff; border-color:var(--rose);}
+.auth-form{display:flex; flex-direction:column; gap:10px;}
+.auth-form input{font-family:'Quicksand',sans-serif; font-size:14px; padding:11px 13px; border:1px solid var(--line); border-radius:12px; background:var(--surface-soft); outline:none; color:var(--ink);}
+.auth-form input:focus{border-color:var(--rose);}
+.auth-error{color:#B23A2E; font-size:12px; min-height:16px; margin-top:2px;}
+.bl-logout{position:absolute; top:30px; right:20px; font-size:11px; color:var(--ink-soft); cursor:pointer; text-decoration:underline; font-family:'Quicksand',sans-serif; background:none; border:none;}
+</style>
+</head>
+<body style="margin:0;">
+<div id="auth-screen" class="auth-screen">
+  <div class="auth-card">
+    <div class="auth-title">Bloom</div>
+    <div class="auth-sub">your daily bloom, your way</div>
+    <div class="auth-tabs">
+      <div class="auth-tab active" data-mode="login">Log In</div>
+      <div class="auth-tab" data-mode="signup">Sign Up</div>
+    </div>
+    <div class="auth-form">
+      <input type="email" id="auth-email" placeholder="Email" autocomplete="email">
+      <input type="password" id="auth-password" placeholder="Password" autocomplete="current-password">
+      <button class="bl-btn" id="auth-submit" style="width:100%; justify-content:center;">Log In</button>
+      <div class="auth-error" id="auth-error"></div>
+    </div>
+  </div>
+</div>
+<div id="app-screen" style="display:none;">
+<div class="bl-root">
+  <div class="bl-blob bl-blob1"></div>
+  <div class="bl-blob bl-blob2"></div>
+  <div class="bl-blob bl-blob3"></div>
+  <div class="bl-wrap">
+    <button class="bl-logout" id="bl-logout">Log out</button>
+    <div class="bl-header">
+      <div>
+        <div class="bl-title">Bloom</div>
+        <div class="bl-sub">your daily bloom, your way</div>
+      </div>
+      <div class="bl-date" id="bl-today-display"></div>
+    </div>
+
+    <div class="bl-tabs" id="bl-tabs"></div>
+    <div id="bl-content"><div class="bl-loading">Gathering your petals…</div></div>
+  </div>
+  <div class="bl-toast" id="bl-toast"></div>
+</div>
+</div>
+<script>
+
+(function(){
+  const todayStr = () => {
+    const d = new Date();
+    return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  };
+  const dateStrOf = (d) => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  const fmtDateHuman = (dstr) => {
+    const [y,m,d] = dstr.split('-').map(Number);
+    const dt = new Date(y, m-1, d);
+    return dt.toLocaleDateString(undefined, {weekday:'long', month:'short', day:'numeric'});
+  };
+  const addDays = (dstr, n) => {
+    const [y,m,d] = dstr.split('-').map(Number);
+    const dt = new Date(y, m-1, d);
+    dt.setDate(dt.getDate()+n);
+    return dateStrOf(dt);
+  };
+
+  const PALETTE = [
+    {name:'rose', hex:'#D98FA3'}, {name:'lavender', hex:'#B497BD'},
+    {name:'coral', hex:'#E8998D'}, {name:'blue', hex:'#8FA8BF'},
+    {name:'gold', hex:'#C9A66B'}, {name:'sage', hex:'#A3B18A'},
+    {name:'mauve', hex:'#C08497'}
+  ];
+
+  // Habit "suggestion chips" shown in Customize — categoryId filled in dynamically
+  // against whatever categories this user actually has (matched by name).
+  const SUGGESTION_TEMPLATES = [
+    {name:'Morning walk', icon:'\u{1F6B6}', categoryName:'Health & Fitness'},
+    {name:'Stretch / mobility', icon:'\u{1F9D8}', categoryName:'Health & Fitness'},
+    {name:'Journal', icon:'\u{1F4DD}', categoryName:'Self-Care'},
+    {name:'No phone before bed', icon:'\u{1F4F5}', categoryName:'Self-Care'},
+    {name:'Call family', icon:'\u{1F4DE}', categoryName:'Self-Care'},
+    {name:'Vitamins', icon:'\u{1F48A}', categoryName:'Health & Fitness'},
+    {name:'Learn a new skill', icon:'\u{1F331}', categoryName:'Growth'},
+    {name:'No impulse buys', icon:'\u{1F6D1}', categoryName:'Financial'},
+  ];
+
+  let DATA = { categories: [], habits: [], logs: {} };
+  let TAB = 'today';
+  let selectedDate = todayStr();
+  let TOKEN = localStorage.getItem('bloom_token');
+
+  document.getElementById('bl-today-display').textContent = fmtDateHuman(todayStr());
+
+  // ---------- API HELPERS ----------
+  async function apiFetch(path, options){
+    options = options || {};
+    const headers = Object.assign({'Content-Type':'application/json'}, options.headers||{});
+    if(TOKEN) headers['Authorization'] = 'Bearer '+TOKEN;
+    const res = await fetch(path, Object.assign({}, options, {headers}));
+    if(res.status===401){ logout(); throw new Error('Session expired — please log in again'); }
+    let data = {};
+    try{ data = await res.json(); }catch(e){}
+    if(!res.ok) throw new Error(data.error || 'Something went wrong');
+    return data;
+  }
+
+  function showAuthScreen(){
+    document.getElementById('auth-screen').style.display='flex';
+    document.getElementById('app-screen').style.display='none';
+  }
+  function showAppScreen(){
+    document.getElementById('auth-screen').style.display='none';
+    document.getElementById('app-screen').style.display='block';
+  }
+  function logout(){
+    TOKEN=null;
+    localStorage.removeItem('bloom_token');
+    DATA = { categories: [], habits: [], logs: {} };
+    showAuthScreen();
+  }
+
+  async function initApp(){
+    showAppScreen();
+    try{
+      const data = await apiFetch('/api/data');
+      DATA.categories = data.categories;
+      DATA.habits = data.habits;
+      DATA.logs = {};
+      data.logs.forEach(l=>{
+        const d = l.logDate;
+        if(!DATA.logs[d]) DATA.logs[d] = {};
+        DATA.logs[d][l.habitId] = true;
+      });
+      render();
+    }catch(e){
+      console.error(e);
+      showToast(e.message || 'Could not load your data');
+    }
+  }
+
+  function showToast(msg){
+    const t = document.getElementById('bl-toast');
+    t.textContent = msg; t.classList.add('show');
+    setTimeout(()=>t.classList.remove('show'), 2200);
+  }
+
+  const TABS = [
+    {id:'today', label:'Today'},
+    {id:'progress', label:'Progress'},
+    {id:'customize', label:'Customize'},
+  ];
+  function renderTabs(){
+    const el = document.getElementById('bl-tabs'); el.innerHTML='';
+    TABS.forEach(t=>{
+      const d = document.createElement('div');
+      d.className = 'bl-tab'+(TAB===t.id?' active':'');
+      d.textContent = t.label;
+      d.onclick = ()=>{ TAB=t.id; render(); };
+      el.appendChild(d);
+    });
+  }
+
+  function catById(id){ return DATA.categories.find(c=>c.id===id); }
+  function habitsInCat(catId){ return DATA.habits.filter(h=>h.categoryId===catId); }
+
+  function getStreak(habitId){
+    let streak=0; let d=todayStr();
+    if(!(DATA.logs[d] && DATA.logs[d][habitId])) d = addDays(d,-1);
+    while(DATA.logs[d] && DATA.logs[d][habitId]){ streak++; d = addDays(d,-1); }
+    return streak;
+  }
+
+  function donutSVG(pct, color, size, stroke){
+    size = size||76; stroke = stroke||8;
+    const r = (size-stroke)/2, c = 2*Math.PI*r;
+    const offset = c - (Math.max(0,Math.min(100,pct))/100)*c;
+    return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+      <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="var(--line)" stroke-width="${stroke}"/>
+      <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${color}" stroke-width="${stroke}" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${offset}" transform="rotate(-90 ${size/2} ${size/2})" style="transition:stroke-dashoffset .6s ease;"/>
+      <text x="50%" y="50%" text-anchor="middle" dominant-baseline="central" font-family="Poppins, sans-serif" font-weight="700" font-size="${size*0.24}" fill="var(--ink)">${Math.round(pct)}%</text>
+    </svg>`;
+  }
+
+  function checkSVG(){
+    return `<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+  }
+
+  // ---------- TODAY ----------
+  function renderToday(container){
+    const dayLog = DATA.logs[selectedDate] || {};
+    const total = DATA.habits.length || 1;
+    const doneCount = DATA.habits.filter(h=>dayLog[h.id]).length;
+    const pct = (doneCount/total)*100;
+
+    let caption = "Let's begin \u{1F338}";
+    if(pct>=100) caption = "Fully bloomed today \u{1F338}\u2728";
+    else if(pct>=67) caption = "Almost there, keep going";
+    else if(pct>0) caption = "Nice start — keep it up";
+
+    let html = `
+      <div class="bl-card">
+        <div class="bl-nav-date">
+          <button class="bl-nav-btn" id="t-prev">&larr;</button>
+          <span style="font-weight:600;">${selectedDate===todayStr() ? "Today" : fmtDateHuman(selectedDate)}</span>
+          <button class="bl-nav-btn" id="t-next" ${selectedDate>=todayStr()?'disabled':''}>&rarr;</button>
+        </div>
+        <div class="bl-ring-wrap">
+          ${donutSVG(pct, 'var(--rose)', 120, 11)}
+          <div class="bl-ring-caption">${doneCount} of ${total} things done · ${caption}</div>
+        </div>
+      </div>
+    `;
+
+    if(DATA.categories.length===0){
+      html += '<div class="bl-empty">No categories yet — add some in Customize.</div>';
+    } else {
+      DATA.categories.forEach(cat=>{
+        const habits = habitsInCat(cat.id);
+        const catDone = habits.filter(h=>dayLog[h.id]).length;
+        html += `
+          <div class="bl-cat-card" style="--cat-color:${cat.color};">
+            <div class="bl-cat-head">
+              <div class="bl-cat-name">${cat.icon||''} ${escapeHtml(cat.name)}</div>
+              <div class="bl-cat-pill">${catDone}/${habits.length}</div>
+            </div>
+            ${habits.length===0 ? '<div class="bl-empty">No habits in this category yet.</div>' :
+              habits.map(h=>{
+                const checked = !!dayLog[h.id];
+                const streak = getStreak(h.id);
+                return `
+                  <div class="bl-habit-row">
+                    <div class="bl-habit-left">
+                      <div class="bl-checkbox ${checked?'checked':''}" data-id="${h.id}" style="${checked?`background:${cat.color};border-color:${cat.color};`:''}">${checkSVG()}</div>
+                      <span class="bl-habit-icon">${h.icon||''}</span>
+                      <span class="bl-habit-name ${checked?'done':''}">${escapeHtml(h.name)}</span>
+                    </div>
+                    <span class="bl-streak">${streak>0 ? '\u{1F525}'+streak : ''}</span>
+                  </div>
+                `;
+              }).join('')
+            }
+          </div>
+        `;
+      });
+    }
+
+    container.innerHTML = html;
+
+    container.querySelectorAll('.bl-checkbox').forEach(cb=>{
+      cb.onclick = async ()=>{
+        const id = Number(cb.dataset.id);
+        try{
+          const result = await apiFetch('/api/data/logs/toggle', {method:'POST', body:JSON.stringify({habitId:id, date:selectedDate})});
+          if(!DATA.logs[selectedDate]) DATA.logs[selectedDate] = {};
+          if(result.checked) DATA.logs[selectedDate][id] = true;
+          else delete DATA.logs[selectedDate][id];
+          render();
+        }catch(e){ showToast(e.message || 'Could not update'); }
+      };
+    });
+    container.querySelector('#t-prev').onclick = ()=>{ selectedDate = addDays(selectedDate,-1); render(); };
+    const nextBtn = container.querySelector('#t-next');
+    if(selectedDate < todayStr()) nextBtn.onclick = ()=>{ selectedDate = addDays(selectedDate,1); render(); };
+  }
+
+  // ---------- PROGRESS ----------
+  function last35Dates(){
+    const arr=[]; for(let i=34;i>=0;i--){ const d=new Date(); d.setDate(d.getDate()-i); arr.push(dateStrOf(d)); }
+    return arr;
+  }
+  function last7Dates(){
+    const arr=[]; for(let i=6;i>=0;i--){ const d=new Date(); d.setDate(d.getDate()-i); arr.push(dateStrOf(d)); }
+    return arr;
+  }
+
+  function renderProgress(container){
+    const total = DATA.habits.length || 1;
+    const days35 = last35Dates();
+    const days7 = last7Dates();
+
+    const heatCells = days35.map(d=>{
+      const log = DATA.logs[d]||{};
+      const doneCount = DATA.habits.filter(h=>log[h.id]).length;
+      const pct = doneCount/total;
+      let lvl=0;
+      if(pct>0 && pct<0.34) lvl=1; else if(pct<0.67) lvl=2; else if(pct<1 && pct>0) lvl=3; else if(pct>=1 && doneCount>0) lvl=4;
+      return `<div class="bl-heat-cell" data-lvl="${lvl}" title="${d}: ${doneCount}/${total}"></div>`;
+    }).join('');
+
+    let sumPct=0;
+    days7.forEach(d=>{ const log=DATA.logs[d]||{}; sumPct += DATA.habits.filter(h=>log[h.id]).length/total; });
+    const avgPct = Math.round((sumPct/7)*100);
+
+    const longestStreak = DATA.habits.reduce((m,h)=>Math.max(m,getStreak(h.id)),0);
+    let totalCheckins=0;
+    Object.values(DATA.logs).forEach(dayLog=>{ totalCheckins += Object.values(dayLog).filter(Boolean).length; });
+
+    const donuts = DATA.categories.map(cat=>{
+      const habits = habitsInCat(cat.id);
+      if(habits.length===0) return {cat, pct:0};
+      let s=0;
+      days7.forEach(d=>{ const log=DATA.logs[d]||{}; s += habits.filter(h=>log[h.id]).length/habits.length; });
+      return {cat, pct:(s/7)*100};
+    });
+
+    container.innerHTML = `
+      <div class="bl-card">
+        <div class="bl-card-title">This Week by Category</div>
+        <div class="bl-donut-grid">
+          ${donuts.map(d=>`
+            <div class="bl-donut-item">
+              ${donutSVG(d.pct, d.cat.color, 76, 8)}
+              <div class="bl-donut-label">${d.cat.icon||''} ${escapeHtml(d.cat.name)}</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="bl-stat-grid" style="margin-bottom:16px;">
+        <div class="bl-stat"><div class="bl-stat-label">7-Day Avg</div><div class="bl-stat-val">${avgPct}%</div></div>
+        <div class="bl-stat"><div class="bl-stat-label">Best Streak</div><div class="bl-stat-val">${longestStreak}d</div></div>
+        <div class="bl-stat"><div class="bl-stat-label">All-Time Check-ins</div><div class="bl-stat-val">${totalCheckins}</div></div>
+      </div>
+
+      <div class="bl-card">
+        <div class="bl-card-title">Last 35 Days</div>
+        <div class="bl-heatmap">${heatCells}</div>
+        <div class="bl-heat-legend">
+          <span>Less</span>
+          <div class="bl-heat-cell" data-lvl="0"></div>
+          <div class="bl-heat-cell" data-lvl="1"></div>
+          <div class="bl-heat-cell" data-lvl="2"></div>
+          <div class="bl-heat-cell" data-lvl="3"></div>
+          <div class="bl-heat-cell" data-lvl="4"></div>
+          <span>More</span>
+        </div>
+      </div>
+    `;
+  }
+
+  // ---------- CUSTOMIZE ----------
+  function renderCustomize(container){
+    let html = `
+      <div class="bl-card">
+        <div class="bl-card-title">Add a Category</div>
+        <div class="bl-add-row">
+          <input type="text" id="c-name" placeholder="e.g. Career, Friendships...">
+        </div>
+        <div class="bl-swatch-row" id="c-swatches">
+          ${PALETTE.map((p,i)=>`<div class="bl-swatch ${i===0?'selected':''}" data-hex="${p.hex}" style="background:${p.hex};"></div>`).join('')}
+        </div>
+        <button class="bl-btn" id="c-add">Add Category</button>
+      </div>
+    `;
+
+    DATA.categories.forEach(cat=>{
+      const habits = habitsInCat(cat.id);
+      html += `
+        <div class="bl-cat-card" style="--cat-color:${cat.color};">
+          <div class="bl-cat-head">
+            <div class="bl-cat-name">${cat.icon||''} ${escapeHtml(cat.name)}</div>
+            <button class="bl-cat-del" data-id="${cat.id}">remove category</button>
+          </div>
+          ${habits.length===0 ? '<div class="bl-empty">No habits yet.</div>' :
+            habits.map(h=>`
+              <div class="bl-habit-row">
+                <div class="bl-habit-left"><span class="bl-habit-icon">${h.icon||''}</span><span class="bl-habit-name">${escapeHtml(h.name)}</span></div>
+                <button class="bl-habit-del" data-id="${h.id}">&times;</button>
+              </div>
+            `).join('')
+          }
+          <div class="bl-add-row">
+            <input type="text" id="h-input-${cat.id}" placeholder="Add a habit to ${escapeHtml(cat.name)}...">
+            <button class="bl-btn bl-btn-small" data-cat="${cat.id}" data-action="add-habit">Add</button>
+          </div>
+        </div>
+      `;
+    });
+
+    const existingNames = new Set(DATA.habits.map(h=>h.name.toLowerCase()));
+    const suggestions = SUGGESTION_TEMPLATES
+      .map(s=>{
+        const matchedCat = DATA.categories.find(c=>c.name===s.categoryName);
+        return matchedCat ? {name:s.name, icon:s.icon, categoryId:matchedCat.id} : null;
+      })
+      .filter(s=>s && !existingNames.has(s.name.toLowerCase()));
+    if(suggestions.length){
+      html += `
+        <div class="bl-card">
+          <div class="bl-card-title">Quick Add Ideas</div>
+          <div class="bl-suggest-list">
+            ${suggestions.map(s=>`<div class="bl-suggest-chip" data-name="${escapeHtml(s.name)}" data-icon="${s.icon}" data-cat="${s.categoryId}">+ ${escapeHtml(s.name)}</div>`).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    container.innerHTML = html;
+
+    let selectedHex = PALETTE[0].hex;
+    const swatchEls = container.querySelectorAll('#c-swatches .bl-swatch');
+    swatchEls.forEach(sw=>{
+      sw.onclick = ()=>{ swatchEls.forEach(x=>x.classList.remove('selected')); sw.classList.add('selected'); selectedHex = sw.dataset.hex; };
+    });
+
+    container.querySelector('#c-add').onclick = async ()=>{
+      const input = container.querySelector('#c-name');
+      const name = input.value.trim();
+      if(!name){ showToast('Enter a category name'); return; }
+      try{
+        const newCat = await apiFetch('/api/data/categories', {method:'POST', body:JSON.stringify({name, color:selectedHex, icon:'\u{1F338}'})});
+        DATA.categories.push(newCat);
+        input.value='';
+        showToast('Category added');
+        render();
+      }catch(e){ showToast(e.message || 'Could not add category'); }
+    };
+
+    container.querySelectorAll('.bl-cat-del').forEach(btn=>{
+      btn.onclick = async ()=>{
+        const catId = Number(btn.dataset.id);
+        if(confirm('Remove this category and all its habits? Past history stays but they will no longer show up daily.')){
+          try{
+            await apiFetch('/api/data/categories/'+catId, {method:'DELETE'});
+            DATA.habits = DATA.habits.filter(h=>h.categoryId!==catId);
+            DATA.categories = DATA.categories.filter(c=>c.id!==catId);
+            render();
+          }catch(e){ showToast(e.message || 'Could not delete category'); }
+        }
+      };
+    });
+
+    container.querySelectorAll('.bl-habit-del').forEach(btn=>{
+      btn.onclick = async ()=>{
+        const habitId = Number(btn.dataset.id);
+        try{
+          await apiFetch('/api/data/habits/'+habitId, {method:'DELETE'});
+          DATA.habits = DATA.habits.filter(h=>h.id!==habitId);
+          render();
+        }catch(e){ showToast(e.message || 'Could not delete habit'); }
+      };
+    });
+
+    container.querySelectorAll('[data-action="add-habit"]').forEach(btn=>{
+      btn.onclick = async ()=>{
+        const catId = Number(btn.dataset.cat);
+        const input = container.querySelector('#h-input-'+catId);
+        const name = input.value.trim();
+        if(!name){ showToast('Enter a habit name'); return; }
+        try{
+          const newHabit = await apiFetch('/api/data/habits', {method:'POST', body:JSON.stringify({categoryId:catId, name, icon:'\u{2B50}'})});
+          DATA.habits.push(newHabit);
+          showToast('Habit added');
+          render();
+        }catch(e){ showToast(e.message || 'Could not add habit'); }
+      };
+    });
+
+    container.querySelectorAll('.bl-suggest-chip').forEach(chip=>{
+      chip.onclick = async ()=>{
+        const catId = Number(chip.dataset.cat);
+        try{
+          const newHabit = await apiFetch('/api/data/habits', {method:'POST', body:JSON.stringify({categoryId:catId, name:chip.dataset.name, icon:chip.dataset.icon})});
+          DATA.habits.push(newHabit);
+          showToast('Habit added');
+          render();
+        }catch(e){ showToast(e.message || 'Could not add habit'); }
+      };
+    });
+  }
+
+  function escapeHtml(str){ const d=document.createElement('div'); d.textContent=str; return d.innerHTML; }
+
+  function render(){
+    renderTabs();
+    const container = document.getElementById('bl-content');
+    if(TAB==='today') renderToday(container);
+    else if(TAB==='progress') renderProgress(container);
+    else if(TAB==='customize') renderCustomize(container);
+  }
+
+  // ---------- AUTH SCREEN WIRING ----------
+  let authMode = 'login';
+  document.querySelectorAll('.auth-tab').forEach(tab=>{
+    tab.onclick = ()=>{
+      authMode = tab.dataset.mode;
+      document.querySelectorAll('.auth-tab').forEach(t=>t.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById('auth-submit').textContent = authMode==='login' ? 'Log In' : 'Sign Up';
+      document.getElementById('auth-error').textContent = '';
+    };
+  });
+
+  document.getElementById('auth-submit').onclick = async ()=>{
+    const email = document.getElementById('auth-email').value.trim();
+    const password = document.getElementById('auth-password').value;
+    const errEl = document.getElementById('auth-error');
+    errEl.textContent = '';
+    if(!email || !password){ errEl.textContent = 'Please fill in both fields'; return; }
+    try{
+      const res = await fetch('/api/auth/'+authMode, {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({email, password})
+      });
+      const data = await res.json();
+      if(!res.ok){ errEl.textContent = data.error || 'Something went wrong'; return; }
+      TOKEN = data.token;
+      localStorage.setItem('bloom_token', TOKEN);
+      await initApp();
+    }catch(e){
+      errEl.textContent = 'Network error — is the server running?';
+    }
+  };
+
+  document.getElementById('bl-logout').onclick = logout;
+
+  // ---------- BOOTSTRAP ----------
+  if(TOKEN){ initApp(); } else { showAuthScreen(); }
+})();
+
+</script>
+</body>
+</html>
